@@ -9,7 +9,7 @@ void main() {
   ) async {
     app.main();
     await tester.pumpAndSettle();
-    expect(find.text('waslt.'), findsOneWidget);
-    expect(find.textContaining('No charges'), findsOneWidget);
+    expect(find.text('وصلت'), findsOneWidget);
+    expect(find.textContaining('مفيش دفع'), findsOneWidget);
   });
 }
