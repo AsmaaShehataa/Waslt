@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/egyptian_arabic.dart';
 import 'data/providers.dart';
 import 'features/requests/request_form.dart';
 import 'features/requests/requests_screen.dart';
@@ -42,7 +43,10 @@ class WasltApp extends ConsumerWidget {
   const WasltApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    title: 'Waslt',
+    title: 'وصلت',
+    locale: const Locale('ar', 'EG'),
+    supportedLocales: const [Locale('ar', 'EG')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
@@ -61,7 +65,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('waslt.')),
+    appBar: AppBar(title: const Text('وصلت')),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
@@ -69,19 +73,17 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(24),
           children: [
             const Text(
-              'DAR MISR AL ANDALUS',
-              style: TextStyle(letterSpacing: 2, fontSize: 11),
+              'دار مصر الأندلس · المرحلة الثانية',
+              style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
             Text(
-              'Care, close to home.',
+              'خدماتك لحد عندك',
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'A helping hand for your home and your car, inside your compound.',
-            ),
+            const Text('سبّاك لبيتك وتصليح لعربيتك، وكل ده جوه الكمباوند.'),
             const SizedBox(height: 24),
             Card(
               color: const Color(0xFFE4EDDF),
@@ -93,16 +95,16 @@ class HomeScreen extends ConsumerWidget {
                     const Icon(Icons.holiday_village_outlined, size: 40),
                     const SizedBox(height: 16),
                     Text(
-                      'What needs a little care?',
+                      'محتاج مساعدة في إيه؟',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Choose a service, confirm your building, and save your request.',
+                      'اختار الخدمة، اكتب رقم عمارتك، واحكي لنا المشكلة.',
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Local build · No charges · Provider dispatch not connected',
+                      'نسخة تجريبية: الطلب بيتحفظ عندك بس. لسه مش بيوصل لفني ومفيش دفع.',
                       style: TextStyle(fontSize: 12),
                     ),
                   ],
@@ -112,15 +114,15 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             _ServiceCard(
               icon: Icons.car_repair,
-              title: 'Car assistance',
-              subtitle: 'Battery, tyres and starting problems. Inside the compound only.',
+              title: 'تصليح العربية',
+              subtitle: 'البطارية نامت؟ الكاوتش نام؟ العربية مش بتدور؟ الخدمة جوه الكمباوند بس.',
               onTap: () => context.push('/new/car'),
             ),
             const SizedBox(height: 10),
             _ServiceCard(
               icon: Icons.plumbing,
-              title: 'Plumbing',
-              subtitle: 'Leaks, blocked drains, taps and toilets.',
+              title: 'سبّاك',
+              subtitle: 'تسريب ميّه، حوض مسدود، حنفية أو سيفون محتاج يتصلّح.',
               onTap: () => context.push('/new/plumbing'),
             ),
             const SizedBox(height: 24),
@@ -128,33 +130,32 @@ class HomeScreen extends ConsumerWidget {
               key: const Key('requests-button'),
               onPressed: () => context.push('/requests'),
               icon: const Icon(Icons.receipt_long),
-              label: const Text('My requests'),
+              label: const Text('طلباتي'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => context.push('/plan'),
               icon: const Icon(Icons.map_outlined),
-              label: const Text('Explore the Phase 2 building plan'),
+              label: const Text('شوف خريطة العمارات'),
             ),
             const SizedBox(height: 12),
             ref
                 .watch(requestsProvider)
                 .when(
                   data: (requests) => Text(
-                    '${requests.where((r) => r.status == 'requested').length} saved requests · Stored on this device',
+                    savedRequestCount(
+                      requests.where((r) => r.status == 'requested').length,
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   loading: () => const LinearProgressIndicator(),
                   error: (_, _) => TextButton(
                     onPressed: () => ref.invalidate(requestsProvider),
-                    child: const Text('Storage unavailable. Retry'),
+                    child: const Text('مش قادرين نفتح الطلبات. جرّب تاني'),
                   ),
                 ),
             const SizedBox(height: 16),
-            const Text(
-              'دار مصر الأندلس · المرحلة الأولى والمرحلة الثانية',
-              textDirection: TextDirection.rtl,
-            ),
+            const Text('الخدمة حاليًا في دار مصر الأندلس، المرحلة الثانية بس.'),
           ],
         ),
       ),
@@ -180,7 +181,7 @@ class _ServiceCard extends StatelessWidget {
       leading: Icon(icon, size: 32),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
       onTap: onTap,
     ),
   );
@@ -190,13 +191,13 @@ class BuildingPlanScreen extends StatelessWidget {
   const BuildingPlanScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Phase 2 building plan')),
+    appBar: AppBar(title: const Text('خريطة عمارات المرحلة الثانية')),
     body: Column(
       children: [
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text(
-            'المرحلة الثانية فقط · Phase 2 only\nPinch or scroll to zoom. This plan is a reference image, not a GPS map.',
+            'كبّر الخريطة بصباعين عشان تشوف رقم عمارتك. دي صورة للمخطط، مش تحديد موقع مباشر.',
           ),
         ),
         Expanded(
@@ -206,9 +207,9 @@ class BuildingPlanScreen extends StatelessWidget {
             child: Center(
               child: Image.asset(
                 'assets/maps/phase_2.webp',
-                semanticLabel: 'Resident-supplied Phase 2 building plan with numbered buildings and labelled gates',
+                semanticLabel: 'مخطط المرحلة الثانية بأرقام العمارات والبوابات',
                 errorBuilder: (_, _, _) =>
-                    const Text('Building plan could not be loaded.'),
+                    const Text('الخريطة مش بتفتح دلوقتي. جرّب تاني بعد شوية.'),
               ),
             ),
           ),
@@ -216,7 +217,7 @@ class BuildingPlanScreen extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text(
-            'Labelled: Gate 1, Gate 4 and maintenance gate. Other gates, counts and coordinates require verification.',
+            'استعين برقم العمارة ومعلم واضح جنبك. لو مش متأكد من البوابة، سيبها ونحددها بعدين.',
             style: TextStyle(fontSize: 12),
           ),
         ),
@@ -229,11 +230,11 @@ class UnknownServiceScreen extends StatelessWidget {
   const UnknownServiceScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Unknown service')),
+    appBar: AppBar(title: const Text('الخدمة دي مش موجودة')),
     body: Center(
       child: TextButton(
         onPressed: () => context.go('/'),
-        child: const Text('Choose a service'),
+        child: const Text('اختار خدمة من الرئيسية'),
       ),
     ),
   );
