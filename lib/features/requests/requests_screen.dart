@@ -3,15 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
-
-String serviceLabel(String service) =>
-    service == 'carAssistance' ? 'Car assistance' : 'Plumbing';
+import '../../core/egyptian_arabic.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('My requests')),
+    appBar: AppBar(title: const Text('طلباتي')),
     body: ref
         .watch(requestsProvider)
         .when(
@@ -19,13 +17,13 @@ class RequestsScreen extends ConsumerWidget {
           error: (_, _) => Center(
             child: FilledButton(
               onPressed: () => ref.invalidate(requestsProvider),
-              child: const Text('Could not load requests. Retry'),
+              child: const Text('مش قادرين نفتح طلباتك. جرّب تاني'),
             ),
           ),
           data: (requests) => requests.isEmpty
               ? const Center(
                   child: Text(
-                    'No requests yet. Choose a service to get started.',
+                    'لسه معندكش طلبات. اختار خدمة من الرئيسية وابدأ.',
                   ),
                 )
               : ListView.separated(
@@ -43,10 +41,10 @@ class RequestsScreen extends ConsumerWidget {
                         ),
                         title: Text(serviceLabel(request.service)),
                         subtitle: Text(
-                          'Phase ${request.phase} · Building ${request.building}\n${request.status == 'cancelled' ? 'Cancelled' : 'Saved on this device'}',
+                          '${addressLabel(request.phase, request.building)}\n${request.status == 'cancelled' ? 'اتلغى' : 'محفوظ على الموبايل ده'}',
                         ),
                         isThreeLine: true,
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                         onTap: () => context.push('/requests/${request.id}'),
                       ),
                     );
@@ -70,18 +68,16 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel this request?'),
-        content: const Text(
-          'No provider has been dispatched and no payment has been collected.',
-        ),
+        title: const Text('عايز تلغي الطلب؟'),
+        content: const Text('الطلب لسه موصلش لفني، ومفيش أي مبلغ اتدفع.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep request'),
+            child: const Text('خلّي الطلب'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm cancellation'),
+            child: const Text('أيوه، الغي الطلب'),
           ),
         ],
       ),
@@ -94,9 +90,7 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not cancel. Refresh and try again.'),
-          ),
+          const SnackBar(content: Text('الطلب متلغاش. جرّب تاني بعد شوية.')),
         );
       }
     } finally {
@@ -107,11 +101,8 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Request details'),
-      leading: IconButton(
-        onPressed: () => context.go('/requests'),
-        icon: const Icon(Icons.arrow_back),
-      ),
+      title: const Text('تفاصيل الطلب'),
+      leading: BackButton(onPressed: () => context.go('/requests')),
     ),
     body: ref
         .watch(requestProvider(widget.id))
@@ -120,11 +111,11 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
           error: (_, _) => Center(
             child: FilledButton(
               onPressed: () => ref.invalidate(requestProvider(widget.id)),
-              child: const Text('Could not load request. Retry'),
+              child: const Text('مش قادرين نفتح الطلب. جرّب تاني'),
             ),
           ),
           data: (request) => request == null
-              ? const Center(child: Text('Request not found on this device.'))
+              ? const Center(child: Text('مش لاقيين الطلب على الموبايل ده.'))
               : ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
@@ -134,12 +125,12 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Chip(
                         label: Text(
                           request.status == 'cancelled'
-                              ? 'Cancelled'
-                              : 'Saved locally · not dispatched',
+                              ? 'اتلغى'
+                              : 'محفوظ عندك · لسه موصلش لفني',
                         ),
                       ),
                     ),
@@ -151,11 +142,11 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Phase ${request.phase} · Building ${request.building}',
+                              addressLabel(request.phase, request.building),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 8),
-                            Text(request.gate ?? 'Entry gate to be confirmed'),
+                            Text(gateLabel(request.gate)),
                             Text(request.locationDetails),
                             const Divider(height: 32),
                             Text(request.problem),
@@ -165,11 +156,11 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'No provider has received this request. Dispatch, accounts and cloud sync are not connected in this local build.',
+                      'دي نسخة تجريبية. الطلب محفوظ على الموبايل ده بس، ولسه مفيش فني استلمه.',
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Activity record',
+                      'متابعة الطلب',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     ref
@@ -179,7 +170,7 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                           error: (_, _) => TextButton(
                             onPressed: () =>
                                 ref.invalidate(eventsProvider(widget.id)),
-                            child: const Text('Retry activity record'),
+                            child: const Text('جرّب تفتح متابعة الطلب تاني'),
                           ),
                           data: (events) => Column(
                             children: events
@@ -187,14 +178,8 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                                   (e) => ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading: const Icon(Icons.history),
-                                    title: Text(e.action),
-                                    subtitle: Text(
-                                      e.occurredAt
-                                          .toLocal()
-                                          .toString()
-                                          .split('.')
-                                          .first,
-                                    ),
+                                    title: Text(activityLabel(e.action)),
+                                    subtitle: Text(activityTime(e.occurredAt)),
                                   ),
                                 )
                                 .toList(),
@@ -205,14 +190,14 @@ class _DetailsState extends ConsumerState<RequestDetailsScreen> {
                       OutlinedButton(
                         onPressed: _cancelling ? null : _cancel,
                         child: Text(
-                          _cancelling ? 'Cancelling…' : 'Cancel request',
+                          _cancelling ? 'بنلغي الطلب…' : 'الغي الطلب',
                         ),
                       ),
                     ],
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () => context.go('/'),
-                      child: const Text('Back to home'),
+                      child: const Text('ارجع للرئيسية'),
                     ),
                   ],
                 ),
