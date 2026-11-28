@@ -1,13 +1,14 @@
 # Waslt
 
-Flutter app for plumbing and car assistance inside Dar Misr Al Andalus compounds.
+Flutter app for plumbing and car assistance inside Dar Misr Al Andalus, Phase 2.
 
 ## Implemented — resident request slice
 
 - Material 3 home, service selection and GoRouter navigation.
-- Car assistance and plumbing request forms with compound phase, building number, entry instructions, problem description and inside-compound confirmation.
+- Egyptian Arabic resident interface (`ar_EG`) with right-to-left navigation, Arabic framework controls, validation, request history, dates and building numbers. Categories are «تصليح العربية» and «سبّاك». App launcher name is «وصلت».
+- Car assistance and plumbing request forms with building number, entry instructions, problem description and inside-compound confirmation. New requests are limited to Phase 2; historical local records remain readable.
 - Phase 2 building plan bundled as a losslessly encoded WebP. Its decoded pixels match the supplied PNG. It is a reference image, not GPS navigation or tappable building polygons.
-- Phase 2 offers only gates labelled on the supplied plan: Gate 1, Gate 4, maintenance gate. This is not an exhaustive verified gate list. Phase 1 remains separate, with no invented gate choices.
+- New Phase 2 requests offer Gates 1 and 2, following the resident's confirmed compound information, or leave the gate unspecified. Older saved Gate 4 and maintenance-gate values remain readable with Arabic labels. The reference image may show other labels; its building catalogue and coordinates still require verification.
 - Building number entry accepts English, Arabic and Persian digits. It does not assume the highest label equals the building count or restrict residents to an unverified building catalogue.
 - Drift SQLite schema, transactions, request streams, request details, cancellation and activity records.
 - Resident form preserves inputs on save failure and prevents repeat taps during submission.
@@ -61,6 +62,7 @@ flutter test integration_test -d <device-id>
 ## Source
 
 - `lib/app.dart`: home, navigation and zoomable Phase 2 map.
+- `lib/core/egyptian_arabic.dart`: resident labels, Arabic digits, local dates and legacy-record display mapping. Language changes do not rewrite stored identifiers or migrate the database.
 - `lib/features/requests/`: request validation, forms, list and details.
 - `lib/data/waslt_database.dart`: Drift tables and transactional repository operations.
 - `lib/data/providers.dart`: Riverpod database lifecycle and reactive queries.
@@ -81,3 +83,13 @@ The backend must enforce actor permissions, exact quote approval, atomic provide
 ## Repository status
 
 The resident booking module was committed to the main branch on 25 November 2026. Source, tests, Android/iOS projects, generated database, dependency lockfile, .gitignore and Flutter version pin are available in this repository.
+
+## Egyptian Arabic update — 28 November 2026
+
+The preceding Android debug APK built successfully and was opened on the resident's emulator after scoped Pay/Workmanager Kotlin fixes and compiler memory limits. Those native fixes remain intact.
+
+Arabic update validation: Flutter tests 13/13 passed, covering Arabic locale and RTL on an English-language test device, mobile-sized car requests, Gate 2, Arabic-input persistence, Arabic cancellation dialogs/events, validation errors, legacy-record labels, dates and plural forms. Dependency-free smoke checks remain 25/25. Static analysis reports no issues.
+
+The Arabic update uses `GlobalMaterialLocalizations.delegates` from the existing `material_ui` package and forces `Locale('ar', 'EG')`, including on English-language devices. No new dependency or SDK version is needed, and pubspec files are unchanged. Resident-authored descriptions are preserved as entered. The database still stores stable service, gate, status and event identifiers; only their presentation changes.
+
+For a local update, preserve any personal pubspec edits, pull with `git pull --no-rebase --ff-only`, run `flutter test`, and rebuild/install the debug APK with the same Flutter 3.50.0 SDK. Native testing of the translated APK remains pending until it is rebuilt on the resident's Mac. The app remains a local prototype with provider dispatch and payments disabled.

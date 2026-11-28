@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
+import '../../core/egyptian_arabic.dart';
 import 'service_request.dart';
 
 class RequestFormScreen extends ConsumerStatefulWidget {
@@ -17,11 +18,27 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
   final _building = TextEditingController();
   final _location = TextEditingController();
   final _problem = TextEditingController();
-  int _phase = 2;
+  static const _phase = 2;
   String? _gate;
   bool _inside = false;
   bool _saving = false;
   String? _error;
+
+  Widget? _arabicCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) {
+    if (maxLength == null) return null;
+    return Text(
+      arabicDigits('$currentLength / $maxLength'),
+      semanticsLabel: MaterialLocalizations.of(context)
+          .remainingTextFieldCharacterCount(
+            (maxLength - currentLength).clamp(0, maxLength),
+          ),
+    );
+  }
 
   @override
   void dispose() {
@@ -34,9 +51,7 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
   Future<void> _submit() async {
     if (_saving || !_form.currentState!.validate()) return;
     if (!_inside) {
-      setState(
-        () => _error = 'Confirm the service location is inside the compound.',
-      );
+      setState(() => _error = 'أكد إن مكان الخدمة جوه الكمباوند الأول.');
       return;
     }
     setState(() {
@@ -60,9 +75,7 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
       if (mounted) context.go('/requests/$id');
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'Could not save the request. Your entries are still here; please retry.',
-        );
+        setState(() => _error = 'الطلب متحفظش. بياناتك لسه موجودة، جرّب تاني.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -73,104 +86,73 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
   Widget build(BuildContext context) {
     final car = widget.service == RequestService.carAssistance;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(car ? 'Request car assistance' : 'Request plumbing'),
-      ),
+      appBar: AppBar(title: Text(car ? 'طلب تصليح العربية' : 'طلب سبّاك')),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
             Text(
-              'Where do you need help?',
+              'الخدمة فين؟',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             const Text(
-              'Your request is saved on this device. Provider dispatch is not connected yet.',
+              'في النسخة التجريبية، الطلب بيتحفظ على الموبايل ده بس ولسه مش بيوصل لفني.',
             ),
             const SizedBox(height: 24),
-            DropdownButtonFormField<int>(
-              initialValue: _phase,
-              decoration: const InputDecoration(labelText: 'Compound phase'),
-              items: const [
-                DropdownMenuItem(
-                  value: 1,
-                  child: Text('Phase 1 · الـ٧٠ عمارة'),
-                ),
-                DropdownMenuItem(
-                  value: 2,
-                  child: Text('Phase 2 · المرحلة الثانية'),
-                ),
-              ],
-              onChanged: _saving
-                  ? null
-                  : (v) => setState(() {
-                      _phase = v!;
-                      _gate = null;
-                    }),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.holiday_village_outlined),
+              title: Text('دار مصر الأندلس · المرحلة الثانية'),
+              subtitle: Text('الخدمة متاحة جوه المرحلة الثانية بس.'),
             ),
             const SizedBox(height: 16),
-            if (_phase == 2) ...[
-              OutlinedButton.icon(
-                onPressed: () => context.push('/plan'),
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('View Phase 2 building plan'),
-              ),
-              const Text(
-                'Enter your building number as shown on the plan. The full building list and GPS positions are not yet verified.',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 16),
-            ],
+            OutlinedButton.icon(
+              onPressed: () => context.push('/plan'),
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('شوف رقم عمارتك على الخريطة'),
+            ),
+            const Text(
+              'اكتب رقم العمارة زي ما هو في المخطط، ووصف واضح للمكان عشان الوصول يبقى أسهل.',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               key: const Key('building-input'),
               controller: _building,
               enabled: !_saving,
               decoration: const InputDecoration(
-                labelText: 'Building number',
-                hintText: 'e.g. 237 / ٢٣٧',
+                labelText: 'رقم العمارة',
+                hintText: 'مثلاً: ٢٣٧',
               ),
               keyboardType: TextInputType.number,
               maxLength: 8,
+              buildCounter: _arabicCounter,
               validator: (v) {
                 final n = int.tryParse(normaliseDigits(v?.trim() ?? ''));
                 return n == null || n <= 0
-                    ? 'Enter a positive building number.'
+                    ? 'اكتب رقم عمارة صحيح أكبر من صفر.'
                     : null;
               },
             ),
-            if (_phase == 2)
-              DropdownButtonFormField<String>(
-                key: ValueKey('gate-$_phase'),
-                initialValue: _gate,
-                decoration: const InputDecoration(
-                  labelText: 'Entry gate (optional)',
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: null,
-                    child: Text('Confirm entry gate later'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Gate 1',
-                    child: Text('Gate 1 · بوابة ١'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Gate 4',
-                    child: Text('Gate 4 · بوابة ٤'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Maintenance gate',
-                    child: Text('Maintenance gate · بوابة الصيانة'),
-                  ),
-                ],
-                onChanged: _saving ? null : (v) => setState(() => _gate = v),
-              )
-            else
-              const Text(
-                'Phase 1 gate details are unverified. Add entry instructions below.',
+            DropdownButtonFormField<String>(
+              key: const Key('gate-input'),
+              initialValue: _gate,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'بوابة الدخول (اختياري)',
               ),
+              items: const [
+                DropdownMenuItem(
+                  value: null,
+                  child: Text('هنحدد بوابة الدخول بعدين'),
+                ),
+                DropdownMenuItem(value: 'Gate 1', child: Text('بوابة ١')),
+                DropdownMenuItem(value: 'Gate 2', child: Text('بوابة ٢')),
+              ],
+              onChanged: _saving ? null : (v) => setState(() => _gate = v),
+            ),
             const SizedBox(height: 20),
             TextFormField(
               key: const Key('location-input'),
@@ -178,15 +160,16 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
               enabled: !_saving,
               decoration: InputDecoration(
                 labelText: car
-                    ? 'Parking location / landmark'
-                    : 'Entrance, floor and apartment',
+                    ? 'العربية واقفة فين؟'
+                    : 'المدخل والدور ورقم الشقة',
                 hintText: car
-                    ? 'Rear entrance, white Hyundai'
-                    : 'Entrance B, floor 2, apartment 6',
+                    ? 'مثلاً: ورا العمارة، عربية هيونداي بيضا'
+                    : 'مثلاً: المدخل ب، الدور التاني، شقة ٦',
               ),
               maxLength: 300,
+              buildCounter: _arabicCounter,
               validator: (v) => (v?.trim().length ?? 0) < 3
-                  ? 'Add the exact service location.'
+                  ? 'اكتب تفاصيل أكتر عن مكان الخدمة.'
                   : null,
             ),
             const SizedBox(height: 16),
@@ -194,14 +177,13 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
               key: const Key('problem-input'),
               controller: _problem,
               enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: 'What is the problem?',
-              ),
+              decoration: const InputDecoration(labelText: 'احكي لنا المشكلة'),
               minLines: 3,
               maxLines: 5,
               maxLength: 1500,
+              buildCounter: _arabicCounter,
               validator: (v) => (v?.trim().length ?? 0) < 10
-                  ? 'Describe the problem in at least 10 characters.'
+                  ? 'احكي لنا المشكلة في ١٠ حروف على الأقل.'
                   : null,
             ),
             CheckboxListTile(
@@ -212,12 +194,10 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
                   ? null
                   : (v) => setState(() => _inside = v ?? false),
               title: const Text(
-                'The service location is inside the selected compound.',
+                'بأكد إن مكان الخدمة جوه دار مصر الأندلس، المرحلة الثانية.',
               ),
               subtitle: car
-                  ? const Text(
-                      'Car assistance is available inside the compounds only.',
-                    )
+                  ? const Text('تصليح العربية جوه الكمباوند بس.')
                   : null,
             ),
             if (_error != null)
@@ -238,11 +218,11 @@ class _RequestFormState extends ConsumerState<RequestFormScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: Text(_saving ? 'Saving…' : 'Save service request'),
+              label: Text(_saving ? 'بنحفظ الطلب…' : 'احفظ الطلب'),
             ),
             const SizedBox(height: 16),
             const Text(
-              'No fee is charged. A future provider quote must be approved before work starts.',
+              'مفيش دفع في النسخة التجريبية. لما الخدمة تتفعّل، لازم توافق على السعر قبل ما الشغل يبدأ.',
               style: TextStyle(fontSize: 12),
             ),
           ],
