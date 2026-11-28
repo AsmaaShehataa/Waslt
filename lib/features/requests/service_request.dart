@@ -23,8 +23,8 @@ class RequestDraft {
   final bool insideCompound;
 
   void validate() {
-    if (phase != 1 && phase != 2) {
-      throw ArgumentError('Select a compound phase.');
+    if (phase != 2) {
+      throw ArgumentError('Waslt currently serves Phase 2 only.');
     }
     final digits = normaliseDigits(building.trim());
     final number = int.tryParse(digits);
@@ -43,11 +43,8 @@ class RequestDraft {
     if (!insideCompound) {
       throw ArgumentError('Waslt serves requests inside the compounds only.');
     }
-    if (phase == 1 && gate != null) {
-      throw ArgumentError('Phase 1 gate details have not been verified.');
-    }
     if (gate != null &&
-        !['Gate 1', 'Gate 4', 'Maintenance gate'].contains(gate)) {
+        !['Gate 1', 'Gate 2', 'Gate 4', 'Maintenance gate'].contains(gate)) {
       throw ArgumentError('Choose a labelled gate or leave it to confirm.');
     }
   }
