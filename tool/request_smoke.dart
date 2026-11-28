@@ -18,7 +18,7 @@ bool valid(RequestDraft draft) {
 RequestDraft make({
   int phase = 2,
   String building = '237',
-  String? gate = 'Gate 4',
+  String? gate = 'Gate 2',
   bool inside = true,
   RequestService service = RequestService.carAssistance,
   String problem = 'Battery will not start',
@@ -40,10 +40,10 @@ void main() {
     'Plumbing request accepted',
   );
   check(!valid(make(inside: false)), 'Outside-compound request rejected');
-  check(!valid(make(phase: 1)), 'Phase 2 gate cannot leak into Phase 1');
+  check(!valid(make(phase: 1)), 'Phase 1 requests rejected');
   check(
-    valid(make(phase: 1, gate: null)),
-    'Phase 1 works without invented gate details',
+    !valid(make(phase: 1, gate: null)),
+    'Phase 1 requests rejected even without a gate',
   );
   check(!valid(make(phase: 3)), 'Unknown phase rejected');
   check(valid(make(building: '٢٣٧')), 'Arabic numerals accepted');
